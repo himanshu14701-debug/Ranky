@@ -1,0 +1,3077 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_DIR="${1:-$HOME/Desktop/RankyAndroid}"
+APK_OUT="$HOME/Desktop/Rank.y-Android.apk"
+
+echo "1/4 Creating native Kotlin + Jetpack Compose project at: $PROJECT_DIR"
+rm -rf "$PROJECT_DIR"
+mkdir -p \
+  "$PROJECT_DIR/gradle/wrapper" \
+  "$PROJECT_DIR/.github/workflows" \
+  "$PROJECT_DIR/app/src/main/java/com/local/ranky" \
+  "$PROJECT_DIR/app/src/main/res/drawable" \
+  "$PROJECT_DIR/app/src/main/res/mipmap-anydpi-v26" \
+  "$PROJECT_DIR/app/src/main/res/values"
+
+# ---------------------------------------------------------------------------
+# Gradle & Build Configuration
+# ---------------------------------------------------------------------------
+cat << 'EOF' > "$PROJECT_DIR/settings.gradle.kts"
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "Ranky"
+include(":app")
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/build.gradle.kts"
+plugins {
+    id("com.android.application") version "8.7.2" apply false
+    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21" apply false
+}
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/gradle.properties"
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+android.nonTransitiveRClass=true
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.properties"
+distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+networkTimeout=10000
+validateDistributionUrl=true
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/app/build.gradle.kts"
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
+}
+
+android {
+    namespace = "com.local.ranky"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.local.ranky"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 4
+        versionName = "2.1"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        compose = true
+    }
+}
+
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
+    implementation(composeBom)
+
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+}
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/app/proguard-rules.pro"
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class com.local.ranky.**$$serializer { *; }
+-keepclassmembers class com.local.ranky.** { *** Companion; }
+-keepclasseswithmembers class com.local.ranky.** { kotlinx.serialization.KSerializer serializer(...); }
+EOF
+
+# ---------------------------------------------------------------------------
+# Manifest, Resources & Porcelain Overlapping-Cards Adaptive Icon
+# ---------------------------------------------------------------------------
+echo "2/4 Generating AndroidManifest and porcelain Overlapping-Cards adaptive icon..."
+
+cat << 'EOF' > "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Ranky">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/app/src/main/res/values/strings.xml"
+<resources>
+    <string name="app_name">Rank.y</string>
+</resources>
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/app/src/main/res/values/themes.xml"
+<resources>
+    <style name="Theme.Ranky" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
+EOF
+
+cp "$PROJECT_DIR/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" \
+   "$PROJECT_DIR/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml"
+
+cat << 'EOF' > "$PROJECT_DIR/app/src/main/res/drawable/ic_launcher_background.xml"
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F8F5F0"
+        android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:fillColor="#EFEAE2"
+        android:pathData="M0,54h108v54h-108z"
+        android:fillAlpha="0.55" />
+</vector>
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/app/src/main/res/drawable/ic_launcher_foreground.xml"
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Back Right Card (Periwinkle) -->
+    <group
+        android:pivotX="61"
+        android:pivotY="57"
+        android:rotation="8">
+        <path
+            android:fillColor="#241E28"
+            android:fillAlpha="0.12"
+            android:pathData="M48,39 L74,39 Q79,39 79,44 L79,74 Q79,79 74,79 L48,79 Q43,79 43,74 L43,44 Q43,39 48,39 Z" />
+        <path
+            android:fillColor="#D4DCFA"
+            android:strokeColor="#9EADE6"
+            android:strokeWidth="1.2"
+            android:pathData="M48,37 L74,37 Q79,37 79,42 L79,72 Q79,77 74,77 L48,77 Q43,77 43,72 L43,42 Q43,37 48,37 Z" />
+    </group>
+    <!-- Front Left Card (Peach) -->
+    <group
+        android:pivotX="47"
+        android:pivotY="50"
+        android:rotation="-6">
+        <path
+            android:fillColor="#241E28"
+            android:fillAlpha="0.18"
+            android:pathData="M34,31 L61,31 Q66,31 66,36 L66,68 Q66,73 61,73 L34,73 Q29,73 29,68 L29,36 Q29,31 34,31 Z" />
+        <path
+            android:fillColor="#F9D4C0"
+            android:strokeColor="#E0A185"
+            android:strokeWidth="1.2"
+            android:pathData="M34,29 L61,29 Q66,29 66,34 L66,66 Q66,71 61,71 L34,71 Q29,71 29,66 L29,34 Q29,29 34,29 Z" />
+        <!-- Editorial Ink Dot -->
+        <path
+            android:fillColor="#242126"
+            android:fillAlpha="0.82"
+            android:pathData="M38.5,39 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+    </group>
+</vector>
+EOF
+
+# ---------------------------------------------------------------------------
+# Kotlin Source Files
+# ---------------------------------------------------------------------------
+echo "3/4 Writing Kotlin source files (Theme, Ford-Johnson + Top-K + Quick-Insert, Store, UI)..."
+
+cat << 'EOF' > "$PROJECT_DIR/app/src/main/java/com/local/ranky/Theme.kt"
+package com.local.ranky
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+
+@Immutable
+data class RankyPalette(
+    val canvas: Color,
+    val surface: Color,
+    val subtleSurface: Color,
+    val hairline: Color,
+    val leftFill: Color,
+    val leftBorder: Color,
+    val leftAccent: Color,
+    val rightFill: Color,
+    val rightBorder: Color,
+    val rightAccent: Color,
+    val ink: Color,
+    val inkInverse: Color,
+    val mutedInk: Color,
+    val faintInk: Color,
+    val sageFill: Color,
+    val sageText: Color
+) {
+    val progressGradient: Brush
+        get() = Brush.horizontalGradient(listOf(leftAccent, rightAccent))
+}
+
+val LightRankyPalette = RankyPalette(
+    canvas = Color(0.980f, 0.976f, 0.965f, 1f),
+    surface = Color(1.000f, 0.998f, 0.992f, 1f),
+    subtleSurface = Color(0.955f, 0.948f, 0.934f, 1f),
+    hairline = Color(0.180f, 0.160f, 0.140f, 0.10f),
+    leftFill = Color(0.992f, 0.953f, 0.925f, 1f),
+    leftBorder = Color(0.945f, 0.835f, 0.761f, 1f),
+    leftAccent = Color(0.875f, 0.560f, 0.440f, 1f),
+    rightFill = Color(0.949f, 0.957f, 0.988f, 1f),
+    rightBorder = Color(0.831f, 0.863f, 0.961f, 1f),
+    rightAccent = Color(0.490f, 0.555f, 0.840f, 1f),
+    ink = Color(0.118f, 0.118f, 0.133f, 1f),
+    inkInverse = Color(0.985f, 0.982f, 0.975f, 1f),
+    mutedInk = Color(0.440f, 0.425f, 0.410f, 1f),
+    faintInk = Color(0.620f, 0.600f, 0.580f, 1f),
+    sageFill = Color(0.925f, 0.960f, 0.942f, 1f),
+    sageText = Color(0.280f, 0.490f, 0.390f, 1f)
+)
+
+val DarkRankyPalette = RankyPalette(
+    canvas = Color(0.098f, 0.098f, 0.110f, 1f),
+    surface = Color(0.138f, 0.138f, 0.154f, 1f),
+    subtleSurface = Color(0.165f, 0.165f, 0.184f, 1f),
+    hairline = Color(1.000f, 1.000f, 1.000f, 0.10f),
+    leftFill = Color(0.184f, 0.145f, 0.132f, 1f),
+    leftBorder = Color(0.430f, 0.295f, 0.250f, 0.80f),
+    leftAccent = Color(0.935f, 0.675f, 0.565f, 1f),
+    rightFill = Color(0.132f, 0.144f, 0.194f, 1f),
+    rightBorder = Color(0.310f, 0.355f, 0.540f, 0.80f),
+    rightAccent = Color(0.660f, 0.720f, 0.950f, 1f),
+    ink = Color(0.945f, 0.940f, 0.930f, 1f),
+    inkInverse = Color(0.105f, 0.105f, 0.118f, 1f),
+    mutedInk = Color(0.630f, 0.625f, 0.650f, 1f),
+    faintInk = Color(0.440f, 0.435f, 0.465f, 1f),
+    sageFill = Color(0.135f, 0.195f, 0.172f, 1f),
+    sageText = Color(0.620f, 0.845f, 0.740f, 1f)
+)
+
+val LocalRankyColors = staticCompositionLocalOf { LightRankyPalette }
+
+@Composable
+fun RankyTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit
+) {
+    val palette = if (darkTheme) DarkRankyPalette else LightRankyPalette
+    val colorScheme = if (darkTheme) {
+        darkColorScheme(
+            background = palette.canvas,
+            surface = palette.surface,
+            primary = palette.ink,
+            onPrimary = palette.inkInverse,
+            onBackground = palette.ink,
+            onSurface = palette.ink
+        )
+    } else {
+        lightColorScheme(
+            background = palette.canvas,
+            surface = palette.surface,
+            primary = palette.ink,
+            onPrimary = palette.inkInverse,
+            onBackground = palette.ink,
+            onSurface = palette.ink
+        )
+    }
+
+    CompositionLocalProvider(LocalRankyColors provides palette) {
+        MaterialTheme(colorScheme = colorScheme, content = content)
+    }
+}
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/app/src/main/java/com/local/ranky/Engines.kt"
+package com.local.ranky
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import java.util.UUID
+import kotlin.math.ceil
+import kotlin.math.log2
+import kotlin.math.max
+import kotlin.math.min
+
+enum class RankChoice { LEFT, RIGHT, TIE }
+enum class ListStatus { DRAFT, IN_PROGRESS, QUICK_INSERTING, RANKED }
+enum class WorkspaceMode { SETUP, RANKING, RESULTS }
+
+enum class RankingGoal(val label: String, val limit: Int?) {
+    FULL("Full", null),
+    TOP5("Top 5", 5),
+    TOP3("Top 3", 3)
+}
+
+@Serializable
+data class RankItem(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val imageFilename: String? = null
+)
+
+data class RankedEntry(
+    val item: RankItem,
+    val rank: Int,
+    val isTied: Boolean
+)
+
+@Serializable
+sealed class ActiveSession {
+    abstract val currentPair: Pair<List<String>, List<String>>?
+    abstract val progress: Double
+    abstract val completedComparisons: Int
+    abstract val estimatedRemainingComparisons: Int
+    abstract val badgeText: String?
+    abstract val isQuickInsert: Boolean
+
+    @Serializable
+    @SerialName("fordJohnson")
+    data class FordJohnson(val session: FordJohnsonSession) : ActiveSession() {
+        override val currentPair get() = session.currentPair
+        override val progress get() = session.progress
+        override val completedComparisons get() = session.completedComparisons
+        override val estimatedRemainingComparisons get() = session.estimatedRemainingComparisons
+        override val badgeText: String? get() = null
+        override val isQuickInsert get() = false
+    }
+
+    @Serializable
+    @SerialName("topK")
+    data class TopK(val session: TopKSession) : ActiveSession() {
+        override val currentPair get() = session.currentPair
+        override val progress get() = session.progress
+        override val completedComparisons get() = session.completedComparisons
+        override val estimatedRemainingComparisons get() = session.estimatedRemainingComparisons
+        override val badgeText get() = "TOP ${session.targetCount}"
+        override val isQuickInsert get() = false
+    }
+
+    @Serializable
+    @SerialName("quickInsert")
+    data class QuickInsert(val session: QuickInsertSession) : ActiveSession() {
+        override val currentPair get() = session.currentPair
+        override val progress get() = session.progress
+        override val completedComparisons get() = session.completedComparisons
+        override val estimatedRemainingComparisons get() = session.estimatedRemainingComparisons
+        override val badgeText get() = "QUICK-INSERT"
+        override val isQuickInsert get() = true
+    }
+}
+
+@Serializable
+data class RankingSnapshot(
+    val activeSession: ActiveSession,
+    val previousGroups: List<List<String>>?,
+    val previousPartialLimit: Int?,
+    val previousPending: List<String>
+)
+
+@Serializable
+data class RankList(
+    val id: String = UUID.randomUUID().toString(),
+    val title: String,
+    val items: List<RankItem> = emptyList(),
+    val isPinned: Boolean = false,
+    val activeSession: ActiveSession? = null,
+    val rankedGroups: List<List<String>>? = null,
+    val partialRankLimit: Int? = null,
+    val pendingInsertIDs: List<String> = emptyList(),
+    val undoHistory: List<RankingSnapshot> = emptyList(),
+    val updatedAt: Long = System.currentTimeMillis()
+) {
+    val status: ListStatus
+        get() = when {
+            activeSession != null -> if (activeSession.isQuickInsert) ListStatus.QUICK_INSERTING else ListStatus.IN_PROGRESS
+            rankedGroups != null -> ListStatus.RANKED
+            else -> ListStatus.DRAFT
+        }
+
+    val isActivelyRanking: Boolean get() = activeSession != null
+
+    val validPendingInsertIDs: List<String>
+        get() {
+            val valid = items.map { it.id }.toSet()
+            return pendingInsertIDs.filter { it in valid }
+        }
+
+    val rankedEntries: List<RankedEntry>
+        get() {
+            val groups = rankedGroups ?: return emptyList()
+            val lookup = items.associateBy { it.id }
+            val out = mutableListOf<RankedEntry>()
+            var rank = 1
+            for (group in groups) {
+                val groupItems = group.mapNotNull { lookup[it] }
+                if (groupItems.isEmpty()) continue
+                for (item in groupItems) {
+                    out.add(RankedEntry(item = item, rank = rank, isTied = groupItems.size > 1))
+                }
+                rank += groupItems.size
+            }
+            return out
+        }
+
+    fun itemsFor(ids: List<String>): List<RankItem> {
+        val lookup = items.associateBy { it.id }
+        return ids.mapNotNull { lookup[it] }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 1. Ford-Johnson (Merge-Insertion) Optimal Engine
+// ---------------------------------------------------------------------------
+@Serializable
+data class FordJohnsonSession(
+    val frames: List<Frame>,
+    val completedComparisons: Int = 0,
+    val isComplete: Boolean = false,
+    val finalGroups: List<List<String>> = emptyList()
+) {
+    @Serializable
+    data class FJPair(val winner: List<String>, val loser: List<String>?)
+
+    @Serializable
+    data class PendingLoser(val group: List<String>, val winnerAnchor: String?)
+
+    @Serializable
+    enum class Phase { PAIRING, RECURSING, INSERTING }
+
+    @Serializable
+    data class Frame(
+        val input: List<List<String>>,
+        val phase: Phase = Phase.PAIRING,
+        val pairIndex: Int = 0,
+        val pairs: List<FJPair> = emptyList(),
+        val straggler: List<String>? = null,
+        val mainChain: List<List<String>> = emptyList(),
+        val insertionQueue: List<PendingLoser> = emptyList(),
+        val currentInsert: PendingLoser? = null,
+        val low: Int = 0,
+        val high: Int = -1
+    )
+
+    val currentPair: Pair<List<String>, List<String>>?
+        get() {
+            if (isComplete) return null
+            val top = frames.lastOrNull() ?: return null
+            return when (top.phase) {
+                Phase.PAIRING -> {
+                    val i = top.pairIndex * 2
+                    if (i + 1 < top.input.size) top.input[i] to top.input[i + 1] else null
+                }
+                Phase.INSERTING -> {
+                    val item = top.currentInsert ?: return null
+                    if (top.low <= top.high) item.group to top.mainChain[(top.low + top.high) / 2] else null
+                }
+                Phase.RECURSING -> null
+            }
+        }
+
+    val estimatedRemainingComparisons: Int
+        get() {
+            if (isComplete) return 0
+            var total = 0
+            for (frame in frames) {
+                val n = frame.input.size
+                when (frame.phase) {
+                    Phase.PAIRING -> total += max(0, maxComparisons(n) - frame.pairIndex)
+                    Phase.RECURSING -> {
+                        val half = n / 2
+                        total += max(0, maxComparisons(n) - half - maxComparisons(half))
+                    }
+                    Phase.INSERTING -> {
+                        if (frame.currentInsert != null && frame.low <= frame.high) {
+                            total += max(1, ceil(log2((frame.high - frame.low + 2).toDouble())).toInt())
+                        }
+                        frame.insertionQueue.forEachIndexed { j, pending ->
+                            val bound = pending.winnerAnchor?.let { anchor ->
+                                frame.mainChain.indexOfFirst { anchor in it }.takeIf { it >= 0 }
+                            }
+                            val base = bound ?: frame.mainChain.size
+                            val span = base + j + if (frame.currentInsert == null) 0 else 1
+                            if (span > 0) total += max(1, ceil(log2((span + 1).toDouble())).toInt())
+                        }
+                    }
+                }
+            }
+            return total
+        }
+
+    val progress: Double
+        get() {
+            if (isComplete) return 1.0
+            val total = completedComparisons + estimatedRemainingComparisons
+            return if (total > 0) completedComparisons.toDouble() / total.toDouble() else 0.0
+        }
+
+    fun pick(choice: RankChoice): FordJohnsonSession {
+        if (isComplete || frames.isEmpty()) return this
+        val mutableFrames = frames.toMutableList()
+        val idx = mutableFrames.lastIndex
+        val f = mutableFrames[idx]
+
+        when (f.phase) {
+            Phase.PAIRING -> {
+                val i = f.pairIndex * 2
+                if (i + 1 >= f.input.size) return this
+                val left = f.input[i]
+                val right = f.input[i + 1]
+                val newPair = when (choice) {
+                    RankChoice.LEFT -> FJPair(winner = left, loser = right)
+                    RankChoice.RIGHT -> FJPair(winner = right, loser = left)
+                    RankChoice.TIE -> FJPair(winner = left + right, loser = null)
+                }
+                mutableFrames[idx] = f.copy(pairs = f.pairs + newPair, pairIndex = f.pairIndex + 1)
+            }
+            Phase.INSERTING -> {
+                val item = f.currentInsert ?: return this
+                if (f.low > f.high) return this
+                val mid = (f.low + f.high) / 2
+                mutableFrames[idx] = when (choice) {
+                    RankChoice.LEFT -> f.copy(low = mid + 1)
+                    RankChoice.RIGHT -> f.copy(high = mid - 1)
+                    RankChoice.TIE -> {
+                        val updatedChain = f.mainChain.toMutableList()
+                        updatedChain[mid] = updatedChain[mid] + item.group
+                        f.copy(mainChain = updatedChain, currentInsert = null)
+                    }
+                }
+            }
+            Phase.RECURSING -> Unit
+        }
+
+        return advance(mutableFrames, completedComparisons + 1)
+    }
+
+    companion object {
+        fun create(itemIDs: List<String>): FordJohnsonSession {
+            val initial = mutableListOf(Frame(input = itemIDs.shuffled().map { listOf(it) }))
+            return advance(initial, 0)
+        }
+
+        fun maxComparisons(n: Int): Int {
+            if (n <= 1) return 0
+            var sum = 0
+            for (k in 1..n) {
+                sum += max(0, ceil(log2((3.0 * k) / 4.0)).toInt())
+            }
+            return sum
+        }
+
+        private fun advance(frames: MutableList<Frame>, completed: Int): FordJohnsonSession {
+            while (frames.isNotEmpty()) {
+                val idx = frames.lastIndex
+                val f = frames[idx]
+                when (f.phase) {
+                    Phase.PAIRING -> {
+                        if (f.input.size <= 1) {
+                            val res = f.input
+                            frames.removeAt(idx)
+                            if (frames.isEmpty()) {
+                                return FordJohnsonSession(emptyList(), completed, true, res.reversed())
+                            }
+                            receiveSortedWinners(frames, res, frames.lastIndex)
+                            continue
+                        }
+                        if (f.pairIndex * 2 + 1 < f.input.size) {
+                            return FordJohnsonSession(frames.toList(), completed, false, emptyList())
+                        }
+                        val straggler = if (f.input.size % 2 == 1) f.input.last() else null
+                        val winners = f.pairs.map { it.winner }
+                        frames[idx] = f.copy(straggler = straggler, phase = Phase.RECURSING)
+                        if (winners.size <= 1) {
+                            receiveSortedWinners(frames, winners, idx)
+                        } else {
+                            frames.add(Frame(input = winners))
+                        }
+                    }
+                    Phase.RECURSING -> {
+                        receiveSortedWinners(frames, f.pairs.map { it.winner }, idx)
+                    }
+                    Phase.INSERTING -> {
+                        val current = f.currentInsert
+                        if (current != null) {
+                            if (f.low <= f.high) {
+                                return FordJohnsonSession(frames.toList(), completed, false, emptyList())
+                            }
+                            val updatedChain = f.mainChain.toMutableList()
+                            updatedChain.add(f.low, current.group)
+                            frames[idx] = f.copy(mainChain = updatedChain, currentInsert = null)
+                            continue
+                        }
+                        if (f.insertionQueue.isNotEmpty()) {
+                            val next = f.insertionQueue.first()
+                            val rest = f.insertionQueue.drop(1)
+                            val bound = next.winnerAnchor?.let { anchor ->
+                                f.mainChain.indexOfFirst { anchor in it }.takeIf { it >= 0 }
+                            } ?: f.mainChain.size
+                            frames[idx] = f.copy(
+                                insertionQueue = rest,
+                                currentInsert = next,
+                                low = 0,
+                                high = bound - 1
+                            )
+                            continue
+                        }
+                        val res = f.mainChain
+                        frames.removeAt(idx)
+                        if (frames.isEmpty()) {
+                            return FordJohnsonSession(emptyList(), completed, true, res.reversed())
+                        }
+                        receiveSortedWinners(frames, res, frames.lastIndex)
+                    }
+                }
+            }
+            return FordJohnsonSession(emptyList(), completed, true, emptyList())
+        }
+
+        private fun receiveSortedWinners(
+            frames: MutableList<Frame>,
+            sortedWinners: List<List<String>>,
+            idx: Int
+        ) {
+            val f = frames[idx]
+            val orderedPending = mutableListOf<PendingLoser>()
+            for (group in sortedWinners) {
+                for (pair in f.pairs) {
+                    val loser = pair.loser
+                    val anchor = pair.winner.firstOrNull()
+                    if (loser != null && anchor != null && anchor in group) {
+                        orderedPending.add(PendingLoser(group = loser, winnerAnchor = anchor))
+                    }
+                }
+            }
+            f.straggler?.let { orderedPending.add(PendingLoser(group = it, winnerAnchor = null)) }
+
+            val first = orderedPending.firstOrNull()
+            val queue = if (first != null && first.winnerAnchor != null &&
+                sortedWinners.firstOrNull()?.contains(first.winnerAnchor) == true
+            ) {
+                listOf(first) + jacobsthalOrder(orderedPending.drop(1))
+            } else {
+                jacobsthalOrder(orderedPending)
+            }
+
+            frames[idx] = f.copy(
+                mainChain = sortedWinners,
+                insertionQueue = queue,
+                currentInsert = null,
+                phase = Phase.INSERTING
+            )
+        }
+
+        private fun jacobsthalOrder(items: List<PendingLoser>): List<PendingLoser> {
+            val result = mutableListOf<PendingLoser>()
+            var cursor = 0
+            var prevT = 1
+            var currT = 3
+            while (cursor < items.size) {
+                val batchSize = currT - prevT
+                val end = min(cursor + batchSize, items.size)
+                result.addAll(items.subList(cursor, end).reversed())
+                cursor = end
+                val nextT = currT + 2 * prevT
+                prevT = currT
+                currT = nextT
+            }
+            return result
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 2. Top-K Tournament Selection Engine
+// ---------------------------------------------------------------------------
+@Serializable
+data class TopKSession(
+    val targetCount: Int,
+    val totalItemCount: Int,
+    val pool: List<Node>,
+    val nextRound: List<Node> = emptyList(),
+    val roundIndex: Int = 0,
+    val finalGroups: List<List<String>> = emptyList(),
+    val completedComparisons: Int = 0,
+    val isComplete: Boolean = false
+) {
+    @Serializable
+    data class Node(val group: List<String>, val defeated: List<Node> = emptyList())
+
+    val currentPair: Pair<List<String>, List<String>>?
+        get() {
+            val i = roundIndex * 2
+            return if (!isComplete && i + 1 < pool.size) pool[i].group to pool[i + 1].group else null
+        }
+
+    val rankedItemCount: Int get() = finalGroups.sumOf { it.size }
+
+    val estimatedRemainingComparisons: Int
+        get() {
+            if (isComplete) return 0
+            val remInPool = max(0, pool.size - roundIndex * 2)
+            val currentNodes = nextRound.size + (remInPool + 1) / 2
+            val thisWinnerRem = (remInPool / 2) + max(0, currentNodes - 1)
+            val futureWinners = max(0, targetCount - rankedItemCount - 1)
+            val perFuture = max(1, ceil(log2(max(2, totalItemCount).toDouble())).toInt())
+            return thisWinnerRem + futureWinners * perFuture
+        }
+
+    val progress: Double
+        get() {
+            if (isComplete) return 1.0
+            val total = completedComparisons + estimatedRemainingComparisons
+            return if (total > 0) completedComparisons.toDouble() / total.toDouble() else 0.0
+        }
+
+    fun pick(choice: RankChoice): TopKSession {
+        val i = roundIndex * 2
+        if (isComplete || i + 1 >= pool.size) return this
+        val left = pool[i]
+        val right = pool[i + 1]
+        val winner = when (choice) {
+            RankChoice.LEFT -> left.copy(defeated = left.defeated + right)
+            RankChoice.RIGHT -> right.copy(defeated = right.defeated + left)
+            RankChoice.TIE -> Node(left.group + right.group, left.defeated + right.defeated)
+        }
+        return copy(
+            nextRound = nextRound + winner,
+            roundIndex = roundIndex + 1,
+            completedComparisons = completedComparisons + 1
+        ).advance()
+    }
+
+    private fun advance(): TopKSession {
+        var cur = this
+        while (!cur.isComplete) {
+            if (cur.pool.isEmpty()) return cur.copy(isComplete = true)
+            if (cur.pool.size == 1) {
+                val champ = cur.pool[0]
+                val updatedFinal = cur.finalGroups + listOf(champ.group)
+                val count = updatedFinal.sumOf { it.size }
+                if (count >= cur.targetCount || champ.defeated.isEmpty()) {
+                    return cur.copy(finalGroups = updatedFinal, isComplete = true)
+                }
+                cur = cur.copy(
+                    finalGroups = updatedFinal,
+                    pool = champ.defeated,
+                    nextRound = emptyList(),
+                    roundIndex = 0
+                )
+                continue
+            }
+            if (cur.roundIndex * 2 + 1 < cur.pool.size) return cur
+            val carried = if (cur.pool.size % 2 == 1) cur.nextRound + cur.pool.last() else cur.nextRound
+            cur = cur.copy(pool = carried, nextRound = emptyList(), roundIndex = 0)
+        }
+        return cur
+    }
+
+    companion object {
+        fun create(itemIDs: List<String>, targetCount: Int): TopKSession {
+            val target = max(1, min(targetCount, itemIDs.size))
+            return TopKSession(
+                targetCount = target,
+                totalItemCount = itemIDs.size,
+                pool = itemIDs.shuffled().map { Node(listOf(it)) }
+            ).advance()
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 3. Binary-Search Quick-Insert Engine
+// ---------------------------------------------------------------------------
+@Serializable
+data class QuickInsertSession(
+    val rankedGroups: List<List<String>>,
+    val queue: List<String>,
+    val currentItemID: String? = null,
+    val low: Int = 0,
+    val high: Int = -1,
+    val completedComparisons: Int = 0,
+    val isComplete: Boolean = false
+) {
+    val currentPair: Pair<List<String>, List<String>>?
+        get() {
+            val target = currentItemID ?: return null
+            if (isComplete || low > high || rankedGroups.isEmpty()) return null
+            return listOf(target) to rankedGroups[(low + high) / 2]
+        }
+
+    val estimatedRemainingComparisons: Int
+        get() {
+            if (isComplete) return 0
+            var total = 0
+            if (currentItemID != null && low <= high) {
+                total += max(1, ceil(log2((high - low + 2).toDouble())).toInt())
+            }
+            for (i in queue.indices) {
+                total += max(1, ceil(log2((rankedGroups.size + i + 2).toDouble())).toInt())
+            }
+            return total
+        }
+
+    val progress: Double
+        get() {
+            if (isComplete) return 1.0
+            val total = completedComparisons + estimatedRemainingComparisons
+            return if (total > 0) completedComparisons.toDouble() / total.toDouble() else 0.0
+        }
+
+    fun pick(choice: RankChoice): QuickInsertSession {
+        val target = currentItemID ?: return this
+        if (isComplete || low > high) return this
+        val mid = (low + high) / 2
+        val comp = completedComparisons + 1
+
+        return when (choice) {
+            RankChoice.TIE -> {
+                val updated = rankedGroups.toMutableList()
+                updated[mid] = updated[mid] + target
+                copy(rankedGroups = updated, completedComparisons = comp).startNextItem()
+            }
+            RankChoice.LEFT -> {
+                val newHigh = mid - 1
+                if (low > newHigh) {
+                    val updated = rankedGroups.toMutableList()
+                    updated.add(low, listOf(target))
+                    copy(rankedGroups = updated, completedComparisons = comp).startNextItem()
+                } else {
+                    copy(high = newHigh, completedComparisons = comp)
+                }
+            }
+            RankChoice.RIGHT -> {
+                val newLow = mid + 1
+                if (newLow > high) {
+                    val updated = rankedGroups.toMutableList()
+                    updated.add(newLow, listOf(target))
+                    copy(rankedGroups = updated, completedComparisons = comp).startNextItem()
+                } else {
+                    copy(low = newLow, completedComparisons = comp)
+                }
+            }
+        }
+    }
+
+    private fun startNextItem(): QuickInsertSession {
+        var groups = rankedGroups
+        var q = queue
+        while (true) {
+            if (q.isEmpty()) {
+                return copy(rankedGroups = groups, queue = emptyList(), currentItemID = null, isComplete = true)
+            }
+            val next = q.first()
+            q = q.drop(1)
+            if (groups.isEmpty()) {
+                groups = listOf(listOf(next))
+                continue
+            }
+            return copy(
+                rankedGroups = groups,
+                queue = q,
+                currentItemID = next,
+                low = 0,
+                high = groups.lastIndex,
+                isComplete = false
+            )
+        }
+    }
+
+    companion object {
+        fun create(rankedGroups: List<List<String>>, newItemIDs: List<String>): QuickInsertSession {
+            return QuickInsertSession(rankedGroups = rankedGroups, queue = newItemIDs).startNextItem()
+        }
+    }
+}
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/app/src/main/java/com/local/ranky/Store.kt"
+package com.local.ranky
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.LruCache
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
+import kotlin.math.floor
+import kotlin.math.max
+
+class ImageStore(context: Context) {
+    private val folder = File(context.filesDir, "images").apply { mkdirs() }
+    private val cache = object : LruCache<String, Bitmap>(60) {}
+
+    fun saveFromUri(context: Context, uri: Uri): String? {
+        return try {
+            val raw = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                ?: return null
+            val resized = resize(raw, 840)
+            if (resized !== raw) raw.recycle()
+            val name = "${UUID.randomUUID()}.jpg"
+            val out = File(folder, name)
+            FileOutputStream(out).use { fos ->
+                resized.compress(Bitmap.CompressFormat.JPEG, 86, fos)
+            }
+            cache.put(name, resized)
+            name
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun load(filename: String?): Bitmap? {
+        if (filename.isNullOrEmpty()) return null
+        cache.get(filename)?.let { return it }
+        val file = File(folder, filename)
+        if (!file.exists()) return null
+        val bmp = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+        cache.put(filename, bmp)
+        return bmp
+    }
+
+    fun copy(filename: String?): String? {
+        if (filename.isNullOrEmpty()) return null
+        val src = File(folder, filename)
+        if (!src.exists()) return null
+        val dstName = "${UUID.randomUUID()}.jpg"
+        return try {
+            src.copyTo(File(folder, dstName), overwrite = true)
+            dstName
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun delete(filename: String?) {
+        if (filename.isNullOrEmpty()) return
+        cache.remove(filename)
+        File(folder, filename).delete()
+    }
+
+    private fun resize(src: Bitmap, maxDim: Int): Bitmap {
+        val longest = max(src.width, src.height)
+        if (longest <= maxDim || src.width <= 0 || src.height <= 0) return src
+        val scale = maxDim.toFloat() / longest.toFloat()
+        val w = max(1, floor(src.width * scale).toInt())
+        val h = max(1, floor(src.height * scale).toInt())
+        return Bitmap.createScaledBitmap(src, w, h, true)
+    }
+}
+
+class RankStore(private val context: Context) {
+    val images = ImageStore(context)
+
+    var lists by mutableStateOf<List<RankList>>(emptyList())
+        private set
+    var selectedListID by mutableStateOf<String?>(null)
+
+    private val storageFile = File(context.filesDir, "lists.json")
+    private val json = Json { ignoreUnknownKeys = true }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val ioLock = Any()
+    private var pendingSaveJob: Job? = null
+    private val maxUndoDepth = 100
+
+    init {
+        load()
+        if (lists.isEmpty()) {
+            val sample = RankList(
+                title = "Coffee Drinks",
+                items = listOf(
+                    RankItem(name = "Flat White"),
+                    RankItem(name = "Cortado"),
+                    RankItem(name = "Pour Over"),
+                    RankItem(name = "Iced Americano"),
+                    RankItem(name = "Cappuccino"),
+                    RankItem(name = "Espresso")
+                )
+            )
+            lists = listOf(sample)
+            selectedListID = sample.id
+            saveNow()
+        } else {
+            selectedListID = orderedLists("").firstOrNull()?.id ?: lists.firstOrNull()?.id
+        }
+    }
+
+    val selectedList: RankList?
+        get() = selectedListID?.let { id -> lists.firstOrNull { it.id == id } }
+
+    fun orderedLists(query: String): List<RankList> {
+        val q = query.trim()
+        val filtered = if (q.isEmpty()) lists else lists.filter { list ->
+            list.title.contains(q, ignoreCase = true) ||
+                list.items.any { it.name.contains(q, ignoreCase = true) }
+        }
+        return filtered.filter { it.isPinned } + filtered.filter { !it.isPinned }
+    }
+
+    fun createList() {
+        val created = RankList(title = "Untitled List")
+        lists = listOf(created) + lists
+        selectedListID = created.id
+        saveNow()
+    }
+
+    fun togglePin(id: String) = mutateList(id, debounced = false) { it.copy(isPinned = !it.isPinned) }
+
+    fun deleteList(id: String) {
+        lists.firstOrNull { it.id == id }?.items?.forEach { images.delete(it.imageFilename) }
+        lists = lists.filterNot { it.id == id }
+        if (selectedListID == id) selectedListID = orderedLists("").firstOrNull()?.id
+        saveNow()
+    }
+
+    fun duplicateList(id: String) {
+        val orig = lists.firstOrNull { it.id == id } ?: return
+        val copy = RankList(
+            title = "${orig.title} Copy",
+            items = orig.items.map { RankItem(name = it.name, imageFilename = images.copy(it.imageFilename)) }
+        )
+        lists = listOf(copy) + lists
+        selectedListID = copy.id
+        saveNow()
+    }
+
+    fun updateTitle(title: String, listID: String) {
+        mutateList(listID, debounced = true) { it.copy(title = title) }
+    }
+
+    fun addItems(rawText: String, listID: String): List<String> {
+        val names = rawText.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        if (names.isEmpty()) return emptyList()
+        val created = names.map { RankItem(name = it) }
+        val ids = created.map { it.id }
+        mutateList(listID, debounced = false) { list ->
+            val updatedItems = list.items + created
+            when {
+                list.rankedGroups != null -> list.copy(
+                    items = updatedItems,
+                    pendingInsertIDs = list.pendingInsertIDs + ids
+                )
+                list.activeSession != null -> list.copy(
+                    items = updatedItems,
+                    activeSession = null,
+                    undoHistory = emptyList()
+                )
+                else -> list.copy(items = updatedItems)
+            }
+        }
+        return ids
+    }
+
+    fun removeItem(itemID: String, listID: String) {
+        mutateList(listID, debounced = false) { list ->
+            list.items.firstOrNull { it.id == itemID }?.let { images.delete(it.imageFilename) }
+            val updatedItems = list.items.filterNot { it.id == itemID }
+            var updatedPending = list.pendingInsertIDs.filterNot { it == itemID }
+            var updatedGroups = list.rankedGroups
+            var updatedLimit = list.partialRankLimit
+
+            if (updatedGroups != null) {
+                val pruned = updatedGroups.map { g -> g.filterNot { it == itemID } }.filter { it.isNotEmpty() }
+                if (pruned.sumOf { it.size } >= 2) {
+                    updatedGroups = pruned
+                } else {
+                    updatedGroups = null
+                    updatedLimit = null
+                    updatedPending = emptyList()
+                }
+            }
+
+            list.copy(
+                items = updatedItems,
+                pendingInsertIDs = updatedPending,
+                rankedGroups = updatedGroups,
+                partialRankLimit = updatedLimit,
+                activeSession = if (list.activeSession != null) null else list.activeSession,
+                undoHistory = if (list.activeSession != null) emptyList() else list.undoHistory
+            )
+        }
+    }
+
+    fun renameItem(itemID: String, newName: String, listID: String) {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty()) return
+        mutateList(listID, debounced = true) { list ->
+            list.copy(items = list.items.map { if (it.id == itemID) it.copy(name = trimmed) else it })
+        }
+    }
+
+    fun setImageFromUri(uri: Uri?, itemID: String, listID: String) {
+        val savedName = uri?.let { images.saveFromUri(context, it) }
+        if (uri != null && savedName == null) return
+        mutateList(listID, debounced = false) { list ->
+            list.copy(items = list.items.map { item ->
+                if (item.id == itemID) {
+                    images.delete(item.imageFilename)
+                    item.copy(imageFilename = savedName)
+                } else item
+            })
+        }
+    }
+
+    fun startRanking(listID: String, goal: RankingGoal = RankingGoal.FULL) {
+        mutateList(listID, debounced = false) { list ->
+            if (list.items.size < 2) return@mutateList list
+            val ids = list.items.map { it.id }
+            val session = if (goal.limit != null && goal.limit < ids.size) {
+                ActiveSession.TopK(TopKSession.create(ids, goal.limit))
+            } else {
+                ActiveSession.FordJohnson(FordJohnsonSession.create(ids))
+            }
+            list.copy(
+                rankedGroups = null,
+                partialRankLimit = null,
+                pendingInsertIDs = emptyList(),
+                undoHistory = emptyList(),
+                activeSession = session
+            )
+        }
+    }
+
+    fun startQuickInsert(listID: String) {
+        mutateList(listID, debounced = false) { list ->
+            val groups = list.rankedGroups ?: return@mutateList list
+            val pending = list.validPendingInsertIDs
+            if (groups.isEmpty() || pending.isEmpty()) return@mutateList list
+            list.copy(
+                activeSession = ActiveSession.QuickInsert(QuickInsertSession.create(groups, pending)),
+                pendingInsertIDs = emptyList(),
+                undoHistory = emptyList()
+            )
+        }
+    }
+
+    fun quickAddAndInsert(rawText: String, listID: String) {
+        if (addItems(rawText, listID).isNotEmpty()) {
+            startQuickInsert(listID)
+        }
+    }
+
+    // Returns true if the pick completed the session
+    fun pick(choice: RankChoice, listID: String): Boolean {
+        var completed = false
+        mutateList(listID, debounced = false) { list ->
+            val current = list.activeSession ?: return@mutateList list
+            val snap = RankingSnapshot(
+                activeSession = current,
+                previousGroups = list.rankedGroups,
+                previousPartialLimit = list.partialRankLimit,
+                previousPending = list.pendingInsertIDs
+            )
+            val history = (list.undoHistory + snap).takeLast(maxUndoDepth)
+
+            when (current) {
+                is ActiveSession.FordJohnson -> {
+                    val next = current.session.pick(choice)
+                    if (next.isComplete) {
+                        completed = true
+                        list.copy(
+                            rankedGroups = next.finalGroups,
+                            partialRankLimit = null,
+                            activeSession = null,
+                            undoHistory = history
+                        )
+                    } else {
+                        list.copy(activeSession = ActiveSession.FordJohnson(next), undoHistory = history)
+                    }
+                }
+                is ActiveSession.TopK -> {
+                    val next = current.session.pick(choice)
+                    if (next.isComplete) {
+                        completed = true
+                        list.copy(
+                            rankedGroups = next.finalGroups,
+                            partialRankLimit = next.targetCount,
+                            activeSession = null,
+                            undoHistory = history
+                        )
+                    } else {
+                        list.copy(activeSession = ActiveSession.TopK(next), undoHistory = history)
+                    }
+                }
+                is ActiveSession.QuickInsert -> {
+                    val next = current.session.pick(choice)
+                    if (next.isComplete) {
+                        completed = true
+                        list.copy(
+                            rankedGroups = next.rankedGroups,
+                            activeSession = null,
+                            undoHistory = history
+                        )
+                    } else {
+                        list.copy(activeSession = ActiveSession.QuickInsert(next), undoHistory = history)
+                    }
+                }
+            }
+        }
+        return completed
+    }
+
+    fun canUndo(listID: String): Boolean {
+        return lists.firstOrNull { it.id == listID }?.undoHistory?.isNotEmpty() == true
+    }
+
+    fun undoLastPick(listID: String) {
+        mutateList(listID, debounced = false) { list ->
+            val snap = list.undoHistory.lastOrNull() ?: return@mutateList list
+            list.copy(
+                activeSession = snap.activeSession,
+                rankedGroups = snap.previousGroups,
+                partialRankLimit = snap.previousPartialLimit,
+                pendingInsertIDs = snap.previousPending,
+                undoHistory = list.undoHistory.dropLast(1)
+            )
+        }
+    }
+
+    private fun mutateList(id: String, debounced: Boolean, transform: (RankList) -> RankList) {
+        val idx = lists.indexOfFirst { it.id == id }
+        if (idx < 0) return
+        val updated = transform(lists[idx]).copy(updatedAt = System.currentTimeMillis())
+        lists = lists.toMutableList().also { it[idx] = updated }
+        if (debounced) scheduleSave() else saveNow()
+    }
+
+    private fun scheduleSave() {
+        pendingSaveJob?.cancel()
+        pendingSaveJob = scope.launch {
+            delay(350)
+            saveNow()
+        }
+    }
+
+    private fun saveNow() {
+        pendingSaveJob?.cancel()
+        val payload = try {
+            json.encodeToString(lists)
+        } catch (_: Exception) {
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            synchronized(ioLock) {
+                try {
+                    val tmp = File(context.filesDir, "lists.json.tmp")
+                    tmp.writeText(payload)
+                    tmp.renameTo(storageFile)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    private fun load() {
+        try {
+            if (!storageFile.exists()) return
+            lists = json.decodeFromString(storageFile.readText())
+        } catch (_: Exception) {
+        }
+    }
+}
+EOF
+
+cat << 'EOF' > "$PROJECT_DIR/app/src/main/java/com/local/ranky/MainActivity.kt"
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.local.ranky
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Bundle
+import android.view.HapticFeedbackConstants
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.HideImage
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val store = RankStore(applicationContext)
+        setContent {
+            RankyTheme {
+                RankyRoot(store = store)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Overlapping Cards Logo Mark
+// ---------------------------------------------------------------------------
+@Composable
+fun RankyLogoMark() {
+    val c = LocalRankyColors.current
+    Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .offset(x = 3.5.dp, y = 1.5.dp)
+                .rotate(9f)
+                .size(width = 11.dp, height = 14.dp)
+                .clip(RoundedCornerShape(3.5.dp))
+                .background(c.rightFill)
+                .border(1.dp, c.rightBorder, RoundedCornerShape(3.5.dp))
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = (-2.5).dp, y = (-1).dp)
+                .rotate(-6f)
+                .size(width = 11.5.dp, height = 14.5.dp)
+                .clip(RoundedCornerShape(3.5.dp))
+                .background(c.leftFill)
+                .border(1.dp, c.leftBorder, RoundedCornerShape(3.5.dp))
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(start = 2.5.dp, top = 2.5.dp)
+                    .size(2.5.dp)
+                    .clip(CircleShape)
+                    .background(c.ink.copy(alpha = 0.75f))
+            )
+        }
+    }
+}
+
+@Composable
+fun RankyWordmark() {
+    val c = LocalRankyColors.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Rank", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif, color = c.ink)
+        Text(".", fontSize = 19.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, color = c.leftAccent)
+        Text("y", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Serif, color = c.ink)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Root Layout (Responsive: Permanent Sidebar on Tablets, Drawer on Phones)
+// ---------------------------------------------------------------------------
+@Composable
+fun RankyRoot(store: RankStore) {
+    val c = LocalRankyColors.current
+    val isWide = LocalConfiguration.current.screenWidthDp >= 700
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+
+    if (isWide) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(c.canvas)
+                .systemBarsPadding()
+                .imePadding()
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(270.dp)
+                    .fillMaxHeight()
+                    .background(c.surface)
+            ) {
+                SidebarContent(store = store, onSelect = {})
+            }
+            Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(c.hairline))
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                WorkspaceHost(store = store, showMenuButton = false, onOpenMenu = {})
+            }
+        }
+    } else {
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            drawerContent = {
+                ModalDrawerSheet(
+                    drawerContainerColor = c.surface,
+                    modifier = Modifier.width(296.dp)
+                ) {
+                    SidebarContent(
+                        store = store,
+                        onSelect = { scope.launch { drawerState.close() } }
+                    )
+                }
+            }
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(c.canvas)
+                    .systemBarsPadding()
+                    .imePadding()
+            ) {
+                WorkspaceHost(
+                    store = store,
+                    showMenuButton = true,
+                    onOpenMenu = { scope.launch { drawerState.open() } }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun WorkspaceHost(store: RankStore, showMenuButton: Boolean, onOpenMenu: () -> Unit) {
+    val c = LocalRankyColors.current
+    val list = store.selectedList
+
+    if (list == null) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            RankyLogoMark()
+            Spacer(Modifier.height(14.dp))
+            Text("No List Selected", fontSize = 18.sp, fontFamily = FontFamily.Serif, color = c.ink)
+            Spacer(Modifier.height(6.dp))
+            Text("Create a new list to begin ranking.", fontSize = 13.sp, color = c.mutedInk)
+            Spacer(Modifier.height(18.dp))
+            PillButton(text = "New List", filled = true) { store.createList() }
+        }
+    } else {
+        key(list.id) {
+            ListWorkspaceView(
+                store = store,
+                list = list,
+                showMenuButton = showMenuButton,
+                onOpenMenu = onOpenMenu
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Sidebar
+// ---------------------------------------------------------------------------
+@Composable
+fun SidebarContent(store: RankStore, onSelect: () -> Unit) {
+    val c = LocalRankyColors.current
+    var searchQuery by remember { mutableStateOf("") }
+    val filtered = store.orderedLists(searchQuery)
+    val pinned = filtered.filter { it.isPinned }
+    val regular = filtered.filter { !it.isPinned }
+
+    Column(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RankyLogoMark()
+            Spacer(Modifier.width(8.dp))
+            RankyWordmark()
+            Spacer(Modifier.weight(1f))
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(c.subtleSurface)
+                    .border(1.dp, c.hairline, RoundedCornerShape(8.dp))
+                    .clickable {
+                        store.createList()
+                        onSelect()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = "New List", tint = c.ink, modifier = Modifier.size(16.dp))
+            }
+        }
+
+        // Search box
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(c.subtleSurface.copy(alpha = 0.75f))
+                .border(1.dp, c.hairline, RoundedCornerShape(10.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = c.faintInk, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(7.dp))
+            Box(modifier = Modifier.weight(1f)) {
+                if (searchQuery.isEmpty()) {
+                    Text("Filter lists…", fontSize = 13.sp, color = c.faintInk)
+                }
+                BasicTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    singleLine = true,
+                    textStyle = TextStyle(fontSize = 13.sp, color = c.ink),
+                    cursorBrush = SolidColor(c.ink),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (searchQuery.isNotEmpty()) {
+                Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = "Clear",
+                    tint = c.faintInk,
+                    modifier = Modifier.size(15.dp).clickable { searchQuery = "" }
+                )
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            if (pinned.isNotEmpty()) {
+                item { SidebarSectionHeader("PINNED") }
+                items(pinned, key = { it.id }) { list ->
+                    SidebarListRow(
+                        list = list,
+                        selected = store.selectedListID == list.id,
+                        onClick = { store.selectedListID = list.id; onSelect() },
+                        onPin = { store.togglePin(list.id) },
+                        onDuplicate = { store.duplicateList(list.id); onSelect() },
+                        onDelete = { store.deleteList(list.id) }
+                    )
+                }
+            }
+            if (regular.isNotEmpty()) {
+                if (pinned.isNotEmpty()) {
+                    item { SidebarSectionHeader("LISTS") }
+                }
+                items(regular, key = { it.id }) { list ->
+                    SidebarListRow(
+                        list = list,
+                        selected = store.selectedListID == list.id,
+                        onClick = { store.selectedListID = list.id; onSelect() },
+                        onPin = { store.togglePin(list.id) },
+                        onDuplicate = { store.duplicateList(list.id); onSelect() },
+                        onDelete = { store.deleteList(list.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SidebarSectionHeader(title: String) {
+    val c = LocalRankyColors.current
+    Text(
+        text = title,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.SemiBold,
+        fontFamily = FontFamily.Monospace,
+        color = c.faintInk,
+        modifier = Modifier.padding(start = 10.dp, top = 12.dp, bottom = 4.dp)
+    )
+}
+
+@Composable
+private fun SidebarListRow(
+    list: RankList,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onPin: () -> Unit,
+    onDuplicate: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val c = LocalRankyColors.current
+    var menuOpen by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (selected) c.subtleSurface else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(start = 12.dp, end = 4.dp, top = 9.dp, bottom = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        when (list.status) {
+            ListStatus.RANKED -> Box(Modifier.size(7.dp).clip(CircleShape).background(c.sageText.copy(alpha = 0.85f)))
+            ListStatus.IN_PROGRESS, ListStatus.QUICK_INSERTING -> Box(Modifier.size(7.dp).clip(CircleShape).background(c.leftAccent))
+            ListStatus.DRAFT -> Box(Modifier.size(7.dp).border(1.2.dp, c.faintInk.copy(alpha = 0.6f), CircleShape))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = list.title.ifBlank { "Untitled List" },
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = c.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        val pending = list.validPendingInsertIDs.size
+        if (pending > 0) {
+            Text(
+                text = "+$pending",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace,
+                color = c.leftAccent,
+                modifier = Modifier.padding(end = 6.dp)
+            )
+        }
+        Text(
+            text = "${list.items.size}",
+            fontSize = 12.sp,
+            fontFamily = FontFamily.Monospace,
+            color = c.faintInk
+        )
+        Box {
+            Icon(
+                Icons.Rounded.MoreVert,
+                contentDescription = "Options",
+                tint = c.faintInk,
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .clickable { menuOpen = true }
+                    .padding(4.dp)
+            )
+            DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false },
+                containerColor = c.surface
+            ) {
+                DropdownMenuItem(
+                    text = { Text(if (list.isPinned) "Unpin" else "Pin", color = c.ink) },
+                    leadingIcon = { Icon(Icons.Rounded.PushPin, null, tint = c.mutedInk, modifier = Modifier.size(16.dp)) },
+                    onClick = { menuOpen = false; onPin() }
+                )
+                DropdownMenuItem(
+                    text = { Text("Duplicate", color = c.ink) },
+                    leadingIcon = { Icon(Icons.Rounded.ContentCopy, null, tint = c.mutedInk, modifier = Modifier.size(16.dp)) },
+                    onClick = { menuOpen = false; onDuplicate() }
+                )
+                DropdownMenuItem(
+                    text = { Text("Delete", color = c.leftAccent) },
+                    leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = c.leftAccent, modifier = Modifier.size(16.dp)) },
+                    onClick = { menuOpen = false; onDelete() }
+                )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Workspace Router
+// ---------------------------------------------------------------------------
+@Composable
+fun ListWorkspaceView(
+    store: RankStore,
+    list: RankList,
+    showMenuButton: Boolean,
+    onOpenMenu: () -> Unit
+) {
+    var mode by remember {
+        mutableStateOf(
+            when (list.status) {
+                ListStatus.RANKED -> WorkspaceMode.RESULTS
+                ListStatus.IN_PROGRESS, ListStatus.QUICK_INSERTING -> WorkspaceMode.RANKING
+                ListStatus.DRAFT -> WorkspaceMode.SETUP
+            }
+        )
+    }
+
+    LaunchedEffect(list.status) {
+        if (list.status == ListStatus.RANKED && mode != WorkspaceMode.SETUP) {
+            mode = WorkspaceMode.RESULTS
+        } else if ((list.status == ListStatus.IN_PROGRESS || list.status == ListStatus.QUICK_INSERTING) && mode != WorkspaceMode.SETUP) {
+            mode = WorkspaceMode.RANKING
+        }
+    }
+
+    when (mode) {
+        WorkspaceMode.SETUP -> SetupListView(
+            store = store,
+            list = list,
+            showMenuButton = showMenuButton,
+            onOpenMenu = onOpenMenu,
+            onChangeMode = { mode = it }
+        )
+        WorkspaceMode.RANKING -> {
+            val active = list.activeSession
+            if (active != null) {
+                RankingArenaView(
+                    store = store,
+                    list = list,
+                    session = active,
+                    showMenuButton = showMenuButton,
+                    onOpenMenu = onOpenMenu,
+                    onChangeMode = { mode = it }
+                )
+            } else {
+                SetupListView(store, list, showMenuButton, onOpenMenu) { mode = it }
+            }
+        }
+        WorkspaceMode.RESULTS -> ResultsView(
+            store = store,
+            list = list,
+            showMenuButton = showMenuButton,
+            onOpenMenu = onOpenMenu,
+            onChangeMode = { mode = it }
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Top Mobile App Bar Helper
+// ---------------------------------------------------------------------------
+@Composable
+private fun MobileTopBar(showMenuButton: Boolean, onOpenMenu: () -> Unit, trailing: @Composable () -> Unit = {}) {
+    if (!showMenuButton) return
+    val c = LocalRankyColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(c.surface)
+                .border(1.dp, c.hairline, RoundedCornerShape(10.dp))
+                .clickable(onClick = onOpenMenu),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.Menu, contentDescription = "Lists", tint = c.ink, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        RankyLogoMark()
+        Spacer(Modifier.width(6.dp))
+        RankyWordmark()
+        Spacer(Modifier.weight(1f))
+        trailing()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Setup View (Full / Top 5 / Top 3 + Cover Photos)
+// ---------------------------------------------------------------------------
+@Composable
+fun SetupListView(
+    store: RankStore,
+    list: RankList,
+    showMenuButton: Boolean,
+    onOpenMenu: () -> Unit,
+    onChangeMode: (WorkspaceMode) -> Unit
+) {
+    val c = LocalRankyColors.current
+    var newItemText by remember { mutableStateOf("") }
+    var selectedGoal by remember { mutableStateOf(RankingGoal.FULL) }
+    var pendingPhotoItemID by remember { mutableStateOf<String?>(null) }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val targetId = pendingPhotoItemID
+        pendingPhotoItemID = null
+        if (targetId != null && uri != null) {
+            store.setImageFromUri(uri, targetId, list.id)
+        }
+    }
+
+    val pendingCount = list.validPendingInsertIDs.size
+    val effectiveGoal = if (selectedGoal.limit != null && list.items.size <= selectedGoal.limit) {
+        RankingGoal.FULL
+    } else {
+        selectedGoal
+    }
+
+    fun submitNewItem() {
+        if (newItemText.isNotBlank()) {
+            store.addItems(newItemText, list.id)
+            newItemText = ""
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        MobileTopBar(showMenuButton = showMenuButton, onOpenMenu = onOpenMenu)
+
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                // Editable Title
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box {
+                        if (list.title.isEmpty()) {
+                            Text(
+                                "List Title",
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = FontFamily.Serif,
+                                color = c.faintInk
+                            )
+                        }
+                        BasicTextField(
+                            value = list.title,
+                            onValueChange = { store.updateTitle(it, list.id) },
+                            textStyle = TextStyle(
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = FontFamily.Serif,
+                                color = c.ink
+                            ),
+                            cursorBrush = SolidColor(c.ink),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Text(
+                        "Add items, paste multiple lines, or attach cover photos to any row.",
+                        fontSize = 13.sp,
+                        color = c.mutedInk
+                    )
+                }
+
+                // Session-in-progress notice
+                if (list.activeSession != null && !list.activeSession.isQuickInsert) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(c.leftFill.copy(alpha = 0.65f))
+                            .border(1.dp, c.leftBorder.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(c.leftAccent))
+                        Text(
+                            "A ranking session is in progress. Adding or removing items will reset it.",
+                            fontSize = 12.sp,
+                            color = c.mutedInk
+                        )
+                    }
+                }
+
+                // Add Item Input
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.surface)
+                        .border(1.dp, c.hairline, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Rounded.Add, null, tint = c.faintInk, modifier = Modifier.size(16.dp))
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (newItemText.isEmpty()) {
+                            Text("Add an item…", fontSize = 15.sp, color = c.faintInk)
+                        }
+                        BasicTextField(
+                            value = newItemText,
+                            onValueChange = { incoming ->
+                                if (incoming.contains('\n')) {
+                                    store.addItems(incoming, list.id)
+                                    newItemText = ""
+                                } else {
+                                    newItemText = incoming
+                                }
+                            },
+                            textStyle = TextStyle(fontSize = 15.sp, color = c.ink),
+                            cursorBrush = SolidColor(c.ink),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { submitNewItem() }),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (newItemText.isNotBlank()) {
+                        Text(
+                            "Add",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = c.ink,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(c.subtleSurface)
+                                .clickable { submitNewItem() }
+                                .padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+
+                // Items Card
+                if (list.items.isEmpty()) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text("Nothing here yet", fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFamily = FontFamily.Serif, color = c.mutedInk)
+                        Text("Add at least 2 items to begin head-to-head ranking.", fontSize = 12.sp, color = c.faintInk)
+                    }
+                } else {
+                    val pendingSet = list.validPendingInsertIDs.toSet()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(c.surface)
+                            .border(1.dp, c.hairline, RoundedCornerShape(14.dp))
+                    ) {
+                        list.items.forEachIndexed { index, item ->
+                            EditableItemRow(
+                                index = index + 1,
+                                item = item,
+                                store = store,
+                                isNewPending = item.id in pendingSet,
+                                onRename = { store.renameItem(item.id, it, list.id) },
+                                onPickImage = {
+                                    pendingPhotoItemID = item.id
+                                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                },
+                                onRemoveImage = { store.setImageFromUri(null, item.id, list.id) },
+                                onDelete = { store.removeItem(item.id, list.id) }
+                            )
+                            if (index < list.items.lastIndex) {
+                                HorizontalDivider(
+                                    color = c.hairline,
+                                    thickness = 1.dp,
+                                    modifier = Modifier.padding(start = 44.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom Bar
+        HorizontalDivider(color = c.hairline, thickness = 1.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(c.canvas)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (list.rankedGroups == null && list.items.size > 3) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Ranking scope", fontSize = 12.sp, color = c.mutedInk)
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(c.subtleSurface)
+                            .border(1.dp, c.hairline, CircleShape)
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        RankingGoal.entries.forEach { goal ->
+                            val enabled = goal.limit == null || list.items.size > goal.limit
+                            val active = effectiveGoal == goal
+                            Text(
+                                text = goal.label,
+                                fontSize = 11.sp,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                color = when {
+                                    active -> c.ink
+                                    enabled -> c.mutedInk
+                                    else -> c.faintInk.copy(alpha = 0.45f)
+                                },
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (active) c.surface else Color.Transparent)
+                                    .clickable(enabled = enabled) { selectedGoal = goal }
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (list.status == ListStatus.RANKED) {
+                    Text(
+                        "View Results",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = c.mutedInk,
+                        modifier = Modifier.clickable { onChangeMode(WorkspaceMode.RESULTS) }.padding(vertical = 6.dp)
+                    )
+                } else if (list.isActivelyRanking) {
+                    Text(
+                        "Resume",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = c.mutedInk,
+                        modifier = Modifier.clickable { onChangeMode(WorkspaceMode.RANKING) }.padding(vertical = 6.dp)
+                    )
+                }
+
+                Spacer(Modifier.weight(1f))
+
+                if (list.rankedGroups != null && pendingCount > 0) {
+                    Text(
+                        "Full Re-rank",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = c.mutedInk,
+                        modifier = Modifier.clickable {
+                            store.startRanking(list.id, RankingGoal.FULL)
+                            onChangeMode(WorkspaceMode.RANKING)
+                        }.padding(vertical = 6.dp)
+                    )
+                    PillButton(text = "Quick-Insert $pendingCount New", filled = true, showArrow = true) {
+                        store.startQuickInsert(list.id)
+                        onChangeMode(WorkspaceMode.RANKING)
+                    }
+                } else {
+                    val label = when {
+                        effectiveGoal != RankingGoal.FULL -> "Find ${effectiveGoal.label}"
+                        list.status == ListStatus.DRAFT -> "Start Ranking"
+                        else -> "Start Fresh"
+                    }
+                    PillButton(
+                        text = label,
+                        filled = list.items.size >= 2,
+                        enabled = list.items.size >= 2,
+                        showArrow = true
+                    ) {
+                        store.startRanking(list.id, effectiveGoal)
+                        onChangeMode(WorkspaceMode.RANKING)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditableItemRow(
+    index: Int,
+    item: RankItem,
+    store: RankStore,
+    isNewPending: Boolean,
+    onRename: (String) -> Unit,
+    onPickImage: () -> Unit,
+    onRemoveImage: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val c = LocalRankyColors.current
+    var draft by remember(item.id, item.name) { mutableStateOf(item.name) }
+    val thumb = remember(item.imageFilename) { store.images.load(item.imageFilename) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = "%02d".format(index),
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            color = c.faintInk,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(22.dp)
+        )
+
+        if (thumb != null) {
+            Image(
+                bitmap = thumb.asImageBitmap(),
+                contentDescription = item.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .border(1.dp, c.hairline, RoundedCornerShape(6.dp))
+                    .clickable(onClick = onPickImage)
+            )
+        }
+
+        BasicTextField(
+            value = draft,
+            onValueChange = {
+                draft = it
+                onRename(it)
+            },
+            textStyle = TextStyle(fontSize = 15.sp, color = c.ink),
+            cursorBrush = SolidColor(c.ink),
+            singleLine = true,
+            modifier = Modifier.weight(1f)
+        )
+
+        if (isNewPending) {
+            Text(
+                "NEW",
+                fontSize = 9.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace,
+                color = c.leftAccent,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(c.leftFill)
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(c.subtleSurface)
+                .clickable(onClick = if (item.imageFilename == null) onPickImage else onRemoveImage),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                if (item.imageFilename == null) Icons.Rounded.Image else Icons.Rounded.HideImage,
+                contentDescription = "Cover photo",
+                tint = c.mutedInk,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(c.subtleSurface)
+                .clickable(onClick = onDelete),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.Close, contentDescription = "Remove", tint = c.mutedInk, modifier = Modifier.size(14.dp))
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Head-to-Head Ranking Arena
+// ---------------------------------------------------------------------------
+@Composable
+fun RankingArenaView(
+    store: RankStore,
+    list: RankList,
+    session: ActiveSession,
+    showMenuButton: Boolean,
+    onOpenMenu: () -> Unit,
+    onChangeMode: (WorkspaceMode) -> Unit
+) {
+    val c = LocalRankyColors.current
+    val view = LocalView.current
+    val isWideArena = LocalConfiguration.current.screenWidthDp >= 640
+    val animatedProgress by animateFloatAsState(
+        targetValue = session.progress.toFloat().coerceIn(0f, 1f),
+        animationSpec = tween(180),
+        label = "progress"
+    )
+
+    fun handlePick(choice: RankChoice) {
+        val finished = store.pick(choice, list.id)
+        view.performHapticFeedback(
+            if (finished) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CLOCK_TICK
+        )
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        MobileTopBar(showMenuButton = showMenuButton, onOpenMenu = onOpenMenu)
+
+        // Progress Header
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = list.title.ifBlank { "Untitled List" },
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                session.badgeText?.let { badge ->
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = badge,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.Monospace,
+                        color = c.leftAccent,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(c.leftFill)
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "Match ${session.completedComparisons + 1} · ~${session.estimatedRemainingComparisons} left",
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = c.mutedInk
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(CircleShape)
+                    .background(c.hairline)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(animatedProgress.coerceAtLeast(0.03f))
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(c.progressGradient)
+                )
+            }
+        }
+
+        // Main Arena
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            val pair = session.currentPair
+            if (pair != null) {
+                val leftItems = list.itemsFor(pair.first)
+                val rightItems = list.itemsFor(pair.second)
+                val leftLead = leftItems.firstOrNull()
+                val rightLead = rightItems.firstOrNull()
+
+                if (leftLead != null && rightLead != null) {
+                    val hasImage = leftLead.imageFilename != null || rightLead.imageFilename != null
+                    val pairKey = "${pair.first.joinToString()}-${pair.second.joinToString()}"
+
+                    Column(
+                        modifier = Modifier.widthIn(max = 780.dp).fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        Text(
+                            "Which do you prefer?",
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = FontFamily.Serif,
+                            color = c.ink
+                        )
+
+                        AnimatedContent(
+                            targetState = pairKey,
+                            transitionSpec = {
+                                (fadeIn(tween(130)) + scaleIn(initialScale = 0.985f, animationSpec = tween(130)))
+                                    .togetherWith(fadeOut(tween(90)))
+                            },
+                            label = "pair"
+                        ) { _ ->
+                            if (isWideArena) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    ChoiceCard(
+                                        leadItem = leftLead,
+                                        tiedExtras = leftItems.drop(1),
+                                        store = store,
+                                        showImageSlot = hasImage,
+                                        fill = c.leftFill,
+                                        border = c.leftBorder,
+                                        modifier = Modifier.weight(1f).height(if (hasImage) 290.dp else 230.dp),
+                                        onClick = { handlePick(RankChoice.LEFT) }
+                                    )
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(Modifier.width(1.dp).height(32.dp).background(c.hairline))
+                                        Text("or", fontSize = 13.sp, fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = c.faintInk)
+                                        Box(Modifier.width(1.dp).height(32.dp).background(c.hairline))
+                                    }
+                                    ChoiceCard(
+                                        leadItem = rightLead,
+                                        tiedExtras = rightItems.drop(1),
+                                        store = store,
+                                        showImageSlot = hasImage,
+                                        fill = c.rightFill,
+                                        border = c.rightBorder,
+                                        modifier = Modifier.weight(1f).height(if (hasImage) 290.dp else 230.dp),
+                                        onClick = { handlePick(RankChoice.RIGHT) }
+                                    )
+                                }
+                            } else {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    ChoiceCard(
+                                        leadItem = leftLead,
+                                        tiedExtras = leftItems.drop(1),
+                                        store = store,
+                                        showImageSlot = hasImage,
+                                        fill = c.leftFill,
+                                        border = c.leftBorder,
+                                        modifier = Modifier.fillMaxWidth().height(if (hasImage) 210.dp else 156.dp),
+                                        onClick = { handlePick(RankChoice.LEFT) }
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.padding(horizontal = 24.dp)
+                                    ) {
+                                        Box(Modifier.weight(1f).height(1.dp).background(c.hairline))
+                                        Text("or", fontSize = 13.sp, fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, color = c.faintInk)
+                                        Box(Modifier.weight(1f).height(1.dp).background(c.hairline))
+                                    }
+                                    ChoiceCard(
+                                        leadItem = rightLead,
+                                        tiedExtras = rightItems.drop(1),
+                                        store = store,
+                                        showImageSlot = hasImage,
+                                        fill = c.rightFill,
+                                        border = c.rightBorder,
+                                        modifier = Modifier.fillMaxWidth().height(if (hasImage) 210.dp else 156.dp),
+                                        onClick = { handlePick(RankChoice.RIGHT) }
+                                    )
+                                }
+                            }
+                        }
+
+                        // Tie Pill
+                        Surface(
+                            shape = CircleShape,
+                            color = c.surface,
+                            border = BorderStroke(1.dp, c.hairline),
+                            modifier = Modifier.clip(CircleShape).clickable { handlePick(RankChoice.TIE) }
+                        ) {
+                            Text(
+                                "Tie / Equal",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = c.mutedInk,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 9.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom Controls
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.clickable { onChangeMode(WorkspaceMode.SETUP) }.padding(vertical = 6.dp)
+            ) {
+                Icon(Icons.Rounded.Edit, null, tint = c.mutedInk, modifier = Modifier.size(15.dp))
+                Text("Edit List", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.mutedInk)
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            val canUndo = store.canUndo(list.id)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .clickable(enabled = canUndo) {
+                        store.undoLastPick(list.id)
+                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    }
+                    .padding(vertical = 6.dp)
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.Undo,
+                    null,
+                    tint = if (canUndo) c.ink else c.faintInk.copy(alpha = 0.5f),
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    "Undo",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (canUndo) c.ink else c.faintInk.copy(alpha = 0.5f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceCard(
+    leadItem: RankItem,
+    tiedExtras: List<RankItem>,
+    store: RankStore,
+    showImageSlot: Boolean,
+    fill: Color,
+    border: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val c = LocalRankyColors.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.975f else 1f, tween(90), label = "scale")
+    val bmp = remember(leadItem.imageFilename) { store.images.load(leadItem.imageFilename) }
+
+    Column(
+        modifier = modifier
+            .scale(scale)
+            .clip(RoundedCornerShape(20.dp))
+            .background(fill)
+            .border(1.2.dp, border, RoundedCornerShape(20.dp))
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        if (showImageSlot) {
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = leadItem.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .border(0.5.dp, c.hairline, RoundedCornerShape(12.dp))
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.surface.copy(alpha = 0.6f))
+                        .border(0.5.dp, c.hairline, RoundedCornerShape(12.dp))
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+
+        Text(
+            text = leadItem.name,
+            fontSize = if (showImageSlot) 19.sp else 23.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = FontFamily.Serif,
+            color = c.ink,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+
+        if (tiedExtras.isNotEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Tied with " + tiedExtras.joinToString(", ") { it.name },
+                fontSize = 11.sp,
+                color = c.mutedInk,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Editorial Results View
+// ---------------------------------------------------------------------------
+@Composable
+fun ResultsView(
+    store: RankStore,
+    list: RankList,
+    showMenuButton: Boolean,
+    onOpenMenu: () -> Unit,
+    onChangeMode: (WorkspaceMode) -> Unit
+) {
+    val c = LocalRankyColors.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var didCopy by remember { mutableStateOf(false) }
+    var quickAddText by remember { mutableStateOf("") }
+
+    val entries = list.rankedEntries
+    val subtitle = if (list.partialRankLimit != null) {
+        "Top ${list.partialRankLimit} of ${list.items.size} items"
+    } else {
+        "Final Ranking · ${entries.size} items"
+    }
+
+    fun runQuickInsert() {
+        val text = quickAddText.trim()
+        if (text.isEmpty()) return
+        quickAddText = ""
+        store.quickAddAndInsert(text, list.id)
+        onChangeMode(WorkspaceMode.RANKING)
+    }
+
+    fun copyResults() {
+        val header = list.title.ifBlank { "Ranking" }
+        val lines = entries.map {
+            if (it.isTied) "${it.rank}. ${it.item.name} (Tie)" else "${it.rank}. ${it.item.name}"
+        }
+        val text = (listOf(header) + lines).joinToString("\n")
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText(header, text))
+        didCopy = true
+        scope.launch {
+            delay(1600)
+            didCopy = false
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        MobileTopBar(showMenuButton = showMenuButton, onOpenMenu = onOpenMenu)
+
+        Box(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = list.title.ifBlank { "Untitled List" },
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = FontFamily.Serif,
+                            color = c.ink
+                        )
+                        Text(subtitle, fontSize = 13.sp, color = c.mutedInk)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (didCopy) c.sageFill else c.surface)
+                            .border(1.dp, c.hairline, CircleShape)
+                            .clickable { copyResults() }
+                            .padding(horizontal = 13.dp, vertical = 7.dp)
+                    ) {
+                        Icon(
+                            if (didCopy) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                            null,
+                            tint = if (didCopy) c.sageText else c.ink,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            if (didCopy) "Copied" else "Copy",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = if (didCopy) c.sageText else c.ink
+                        )
+                    }
+                }
+
+                // Inline Quick-Insert
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.surface)
+                        .border(1.dp, c.hairline, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Rounded.Add, null, tint = c.faintInk, modifier = Modifier.size(15.dp))
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (quickAddText.isEmpty()) {
+                            Text("Quick-insert a new item into this ranking…", fontSize = 13.sp, color = c.faintInk)
+                        }
+                        BasicTextField(
+                            value = quickAddText,
+                            onValueChange = { quickAddText = it },
+                            textStyle = TextStyle(fontSize = 14.sp, color = c.ink),
+                            cursorBrush = SolidColor(c.ink),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { runQuickInsert() }),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (quickAddText.isNotBlank()) {
+                        Text(
+                            "Insert",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = c.inkInverse,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(c.ink)
+                                .clickable { runQuickInsert() }
+                                .padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+
+                // Ranked List Card
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(c.surface)
+                        .border(1.dp, c.hairline, RoundedCornerShape(16.dp))
+                ) {
+                    entries.forEachIndexed { idx, entry ->
+                        val thumb = remember(entry.item.imageFilename) { store.images.load(entry.item.imageFilename) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(if (entry.rank == 1) c.leftFill.copy(alpha = 0.35f) else Color.Transparent)
+                                .padding(horizontal = 16.dp, vertical = if (entry.rank == 1) 15.dp else 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "%02d".format(entry.rank),
+                                fontSize = 12.sp,
+                                fontWeight = if (entry.rank == 1) FontWeight.Bold else FontWeight.Normal,
+                                fontFamily = FontFamily.Monospace,
+                                color = if (entry.rank == 1) c.leftAccent else c.faintInk,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.width(26.dp)
+                            )
+
+                            if (thumb != null) {
+                                Image(
+                                    bitmap = thumb.asImageBitmap(),
+                                    contentDescription = entry.item.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .border(0.75.dp, c.hairline, RoundedCornerShape(6.dp))
+                                )
+                            }
+
+                            Text(
+                                text = entry.item.name,
+                                fontSize = if (entry.rank == 1) 17.sp else 15.sp,
+                                fontWeight = if (entry.rank <= 3) FontWeight.SemiBold else FontWeight.Normal,
+                                fontFamily = if (entry.rank == 1) FontFamily.Serif else FontFamily.Default,
+                                color = c.ink,
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            if (entry.isTied) {
+                                Text(
+                                    "TIE",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = c.mutedInk,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(c.subtleSurface)
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+
+                            if (entry.rank == 1) {
+                                Text(
+                                    "TOP PICK",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    letterSpacing = 0.5.sp,
+                                    color = c.leftAccent,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(c.leftFill)
+                                        .border(0.75.dp, c.leftBorder, CircleShape)
+                                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                        if (idx < entries.lastIndex) {
+                            HorizontalDivider(
+                                color = c.hairline,
+                                thickness = 1.dp,
+                                modifier = Modifier.padding(start = 54.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom Bar
+        HorizontalDivider(color = c.hairline, thickness = 1.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.clickable { onChangeMode(WorkspaceMode.SETUP) }.padding(vertical = 6.dp)
+            ) {
+                Icon(Icons.Rounded.Edit, null, tint = c.mutedInk, modifier = Modifier.size(15.dp))
+                Text("Edit", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.mutedInk)
+            }
+
+            if (store.canUndo(list.id)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.clickable {
+                        store.undoLastPick(list.id)
+                        onChangeMode(WorkspaceMode.RANKING)
+                    }.padding(vertical = 6.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.Undo, null, tint = c.mutedInk, modifier = Modifier.size(15.dp))
+                    Text("Undo", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = c.mutedInk)
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            if (list.partialRankLimit != null) {
+                Text(
+                    "Rank All",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = c.mutedInk,
+                    modifier = Modifier.clickable {
+                        store.startRanking(list.id, RankingGoal.FULL)
+                        onChangeMode(WorkspaceMode.RANKING)
+                    }.padding(vertical = 6.dp)
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(c.surface)
+                    .border(1.dp, c.hairline, CircleShape)
+                    .clickable {
+                        val goal = when (list.partialRankLimit) {
+                            3 -> RankingGoal.TOP3
+                            5 -> RankingGoal.TOP5
+                            else -> RankingGoal.FULL
+                        }
+                        store.startRanking(list.id, goal)
+                        onChangeMode(WorkspaceMode.RANKING)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Icon(Icons.Rounded.Refresh, null, tint = c.ink, modifier = Modifier.size(14.dp))
+                Text("Re-rank", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = c.ink)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PillButton(
+    text: String,
+    filled: Boolean,
+    enabled: Boolean = true,
+    showArrow: Boolean = false,
+    onClick: () -> Unit
+) {
+    val c = LocalRankyColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (filled) c.ink else c.subtleSurface)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = if (filled) c.inkInverse else c.faintInk
+        )
+        if (showArrow) {
+            Icon(
+                Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = if (filled) c.inkInverse else c.faintInk,
+                modifier = Modifier.size(13.dp)
+            )
+        }
+    }
+}
+EOF
+
+# ---------------------------------------------------------------------------
+# GitHub Actions Cloud APK Workflow (Zero local Android SDK needed)
+# ---------------------------------------------------------------------------
+echo "4/4 Writing GitHub Actions cloud APK builder workflow..."
+
+cat << 'EOF' > "$PROJECT_DIR/.github/workflows/build-apk.yml"
+name: Build Rank.y Android APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build Debug & Release APKs
+        run: gradle assembleDebug assembleRelease
+      - name: Upload Rank.y APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ranky-Android-APKs
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/app-release.apk
+EOF
+
+# ---------------------------------------------------------------------------
+# Optional Local Auto-Compile if Gradle + Android SDK are already present
+# ---------------------------------------------------------------------------
+SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+if [[ -d "$SDK_DIR" ]] && command -v gradle >/dev/null 2>&1; then
+    echo "Android SDK & Gradle detected — compiling APK locally..."
+    printf "sdk.dir=%s\n" "$SDK_DIR" > "$PROJECT_DIR/local.properties"
+    (cd "$PROJECT_DIR" && gradle wrapper --gradle-version 8.9 && ./gradlew assembleDebug)
+    cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" "$APK_OUT"
+    echo "Done! APK created at: $APK_OUT"
+    open -R "$APK_OUT"
+else
+    echo ""
+    echo "Done! Native Android project generated at: $PROJECT_DIR"
+    echo "Build the .apk using either option:"
+    echo "  A) Cloud (no Android Studio needed): push $PROJECT_DIR to GitHub -> Actions -> download Ranky-Android-APKs."
+    echo "  B) Local: open $PROJECT_DIR in Android Studio (Build > Build APK(s)), or install JDK 17 + Android cmdline-tools + gradle and re-run this script."
+    open -R "$PROJECT_DIR"
+fi
